@@ -2,7 +2,7 @@
 
 // Note: Commented keys already exist in webtrees translations.
 
-use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\I18N\Translation;
 
 return [
     'Faces' => 'Лица',
@@ -41,9 +41,9 @@ return [
     // 'Status' => 'Статус',
     'Actions' => 'Действия',
     // Config: Messages
-    '%s record' . I18N::PLURAL . '%s records' => '%s запись' . I18N::PLURAL . '%s записи' . I18N::PLURAL . '%s записей',
-    'has been deleted' . I18N::PLURAL . 'have been deleted' => 'была удалена' . I18N::PLURAL . 'было удалено' . I18N::PLURAL . 'было удалено',
-    'has been repaired' . I18N::PLURAL . 'have been repaired' => 'была восстановлена' . I18N::PLURAL . 'было восстановлено'. 'было восстановлено',
+    '%s record' . Translation::PLURAL_SEPARATOR . '%s records' => '%s запись' . Translation::PLURAL_SEPARATOR . '%s записи' . Translation::PLURAL_SEPARATOR . '%s записей',
+    'has been deleted' . Translation::PLURAL_SEPARATOR . 'have been deleted' => 'была удалена' . Translation::PLURAL_SEPARATOR . 'было удалено' . Translation::PLURAL_SEPARATOR . 'было удалено',
+    'has been repaired' . Translation::PLURAL_SEPARATOR . 'have been repaired' => 'была восстановлена' . Translation::PLURAL_SEPARATOR . 'было восстановлено'. 'было восстановлено',
     // 'Enabled' => 'Включено',
     'Disabled' => 'Выключено',
     'Highlight all' => 'Подсветить всех',

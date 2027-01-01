@@ -4,9 +4,9 @@ namespace UksusoFF\WebtreesModules\Faces\Http\Controllers;
 
 use Exception;
 use Fisharebest\Webtrees\Auth;
-use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
+use Fisharebest\Webtrees\Http\Exceptions\HttpForbiddenException;
 use Fisharebest\Webtrees\Http\Exceptions\HttpNotFoundException;
-use Fisharebest\Webtrees\Http\RequestHandlers\ControlPanel;
+use Fisharebest\Webtrees\Http\Controllers\ControlPanel;
 use Fisharebest\Webtrees\Http\ViewResponseTrait;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Media;
@@ -42,7 +42,7 @@ class AdminController implements RequestHandlerInterface
         $this->layout = 'layouts/administration';
 
         if (!Auth::isAdmin()) {
-            throw new HttpAccessDeniedException();
+            throw new HttpForbiddenException();
         }
 
         switch ($request->getAttribute('action')) {
@@ -93,32 +93,32 @@ class AdminController implements RequestHandlerInterface
                 $request->getQueryParams()['q'] ?? null,
             ]),
             'routes' => [
-                'data' => route(self::ROUTE_PREFIX, [
+                'data' => route(self::class, [
                     'action' => 'data',
                     'mid' => $request->getQueryParams()['mid'] ?? null,
                     'pid' => $request->getQueryParams()['pid'] ?? null,
                     'q' => $request->getQueryParams()['q'] ?? null,
                 ]),
                 'admin' => $this->module->getConfigLink(),
-                'setting_exif' => route(self::ROUTE_PREFIX, [
+                'setting_exif' => route(self::class, [
                     'action' => 'setting_exif',
                 ]),
-                'setting_linking' => route(self::ROUTE_PREFIX, [
+                'setting_linking' => route(self::class, [
                     'action' => 'setting_linking',
                 ]),
-                'setting_meta' => route(self::ROUTE_PREFIX, [
+                'setting_meta' => route(self::class, [
                     'action' => 'setting_meta',
                 ]),
-                'setting_note' => route(self::ROUTE_PREFIX, [
+                'setting_note' => route(self::class, [
                     'action' => 'setting_note',
                 ]),
-                'setting_tab' => route(self::ROUTE_PREFIX, [
+                'setting_tab' => route(self::class, [
                     'action' => 'setting_tab',
                 ]),
-                'missed_repair' => route(self::ROUTE_PREFIX, [
+                'missed_repair' => route(self::class, [
                     'action' => 'missed_repair',
                 ]),
-                'missed_destroy' => route(self::ROUTE_PREFIX, [
+                'missed_destroy' => route(self::class, [
                     'action' => 'missed_destroy',
                 ]),
             ],
@@ -147,9 +147,7 @@ class AdminController implements RequestHandlerInterface
             'draw' => $request->getQueryParams()['draw'] ?? '1',
             'recordsTotal' => $total,
             'recordsFiltered' => $total,
-            'data' => $rows->map(function($row) {
-                return $this->prepareRow($row);
-            }),
+            'data' => array_map(fn ($row): array => $this->prepareRow($row), $rows),
         ]);
     }
 
@@ -185,7 +183,7 @@ class AdminController implements RequestHandlerInterface
             $pids,
             view($this->module->name() . '::admin/parts/media_item_status_missed'),
             view($this->module->name() . '::admin/parts/media_item_actions', [
-                'destroy' => route(self::ROUTE_PREFIX, [
+                'destroy' => route(self::class, [
                     'action' => 'destroy',
                     'mid' => $row->f_m_id,
                     'tid' => $row->m_file,
@@ -205,7 +203,7 @@ class AdminController implements RequestHandlerInterface
             $pids,
             view($this->module->name() . '::admin/parts/media_item_status_valid'),
             view($this->module->name() . '::admin/parts/media_item_actions', [
-                'destroy' => route(self::ROUTE_PREFIX, [
+                'destroy' => route(self::class, [
                     'action' => 'destroy',
                     'mid' => $media->xref(),
                     'tid' => $media->tree()->id(),

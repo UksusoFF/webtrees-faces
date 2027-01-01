@@ -2,7 +2,7 @@
 
 // Note: Commented keys already exist in webtrees translations.
 
-use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\I18N\Translation;
 
 return [
     'Faces' => 'Andlit',
@@ -39,9 +39,9 @@ return [
     // 'Status' => 'Status',
     'Actions' => 'Aðgerðir',
     // Config: Messages
-    '%s record' . I18N::PLURAL . '%s records' => '%s færsla' . I18N::PLURAL . '%s færslur',
-    'has been deleted' . I18N::PLURAL . 'have been deleted' => 'hefur verið eytt' . I18N::PLURAL . 'hefur verið eytt',
-    'has been repaired' . I18N::PLURAL . 'have been repaired' => 'hefur verið lagfærð' . I18N::PLURAL . 'hafa verið lagfærðar',
+    '%s record' . Translation::PLURAL_SEPARATOR . '%s records' => '%s færsla' . Translation::PLURAL_SEPARATOR . '%s færslur',
+    'has been deleted' . Translation::PLURAL_SEPARATOR . 'have been deleted' => 'hefur verið eytt' . Translation::PLURAL_SEPARATOR . 'hefur verið eytt',
+    'has been repaired' . Translation::PLURAL_SEPARATOR . 'have been repaired' => 'hefur verið lagfærð' . Translation::PLURAL_SEPARATOR . 'hafa verið lagfærðar',
     // 'Enabled' => 'Enabled',
     'Disabled' => 'Afvirkjað',
     'Highlight all' => 'Áherslumerktu allt',

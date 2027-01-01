@@ -2,7 +2,7 @@
 
 // Note: Commented keys already exist in webtrees translations.
 
-use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\I18N\Translation;
 
 return [
     'Faces' => 'Faces',
@@ -33,9 +33,9 @@ return [
     // 'Status' => 'Status',
     'Actions' => 'Actions',
     // Config: Messages
-    '%s record' . I18N::PLURAL . '%s records' => '%s Enregistrement' . I18N::PLURAL . '%s Enregistrements',
-    'has been deleted' . I18N::PLURAL . 'have been deleted' => 'a été supprimé' . I18N::PLURAL . 'ont été supprimé',
-    'has been repaired' . I18N::PLURAL . 'have been repaired' => 'a été réparé' . I18N::PLURAL . 'ont été réparé',
+    '%s record' . Translation::PLURAL_SEPARATOR . '%s records' => '%s Enregistrement' . Translation::PLURAL_SEPARATOR . '%s Enregistrements',
+    'has been deleted' . Translation::PLURAL_SEPARATOR . 'have been deleted' => 'a été supprimé' . Translation::PLURAL_SEPARATOR . 'ont été supprimé',
+    'has been repaired' . Translation::PLURAL_SEPARATOR . 'have been repaired' => 'a été réparé' . Translation::PLURAL_SEPARATOR . 'ont été réparé',
     // 'Enabled' => 'Freigeschaltet',
     'Disabled' => 'Désactivé',
     'Highlight all' => 'Highlight all',

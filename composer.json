@@ -1,4 +1,7 @@
 {
+    "conflict": {
+        "fisharebest/webtrees": "<2.3.0-alpha.1"
+    },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.65",
         "phpstan/phpstan": "^2.0",
