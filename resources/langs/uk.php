@@ -2,7 +2,7 @@
 
 // Note: Commented keys already exist in webtrees translations.
 
-use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\I18N\Translation;
 
 return [
     'Faces' => 'Faces',
@@ -39,9 +39,9 @@ return [
     // 'Status' => 'Статус',
     'Actions' => 'Дії',
     // Config: Messages
-    '%s record' . I18N::PLURAL . '%s records' => '%s запис' . I18N::PLURAL . '%s запису' . I18N::PLURAL . '%s записів',
-    'has been deleted' . I18N::PLURAL . 'have been deleted' => 'була видалена' . I18N::PLURAL . 'було видалене' . I18N::PLURAL . 'було видалене',
-    'has been repaired' . I18N::PLURAL . 'have been repaired' => 'була відновлена' . I18N::PLURAL . 'було відновлене'. 'було відновлене',
+    '%s record' . Translation::PLURAL_SEPARATOR . '%s records' => '%s запис' . Translation::PLURAL_SEPARATOR . '%s запису' . Translation::PLURAL_SEPARATOR . '%s записів',
+    'has been deleted' . Translation::PLURAL_SEPARATOR . 'have been deleted' => 'була видалена' . Translation::PLURAL_SEPARATOR . 'було видалене' . Translation::PLURAL_SEPARATOR . 'було видалене',
+    'has been repaired' . Translation::PLURAL_SEPARATOR . 'have been repaired' => 'була відновлена' . Translation::PLURAL_SEPARATOR . 'було відновлене'. 'було відновлене',
     // 'Enabled' => 'Увімкнено',
     'Disabled' => 'Вимкнено',
     'Highlight all' => 'Highlight all',

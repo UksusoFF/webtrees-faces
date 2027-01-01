@@ -3,10 +3,11 @@
 namespace UksusoFF\WebtreesModules\Faces\Http\Controllers;
 
 use Exception;
+use Fisharebest\Collection\Collection;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Http\Exceptions\HttpNotFoundException;
-use Fisharebest\Webtrees\Http\RequestHandlers\LinkMediaToRecordAction;
+use Fisharebest\Webtrees\Http\Controllers\LinkMediaToRecordAction;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Media;
@@ -14,7 +15,6 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\LinkedRecordService;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Webtrees;
-use Illuminate\Support\Collection;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -244,7 +244,7 @@ class DataController implements RequestHandlerInterface
 
         preg_match('#\((.*?)\)#', $view, $match);
 
-        return head($match);
+        return $match[0] ?? '';
     }
 
     private function getMediaTitle(Media $media, string $fact): string
@@ -261,46 +261,41 @@ class DataController implements RequestHandlerInterface
     }
 
     /**
-     * @return Collection<int,GedcomRecord>
+     * @return Collection<Fact>
      */
-    private function getMediaObjects(Media $media): Collection
-    {
-        /** @var Collection<int,GedcomRecord> $objects */
-        $objects = collect();
-
-        $objects = $objects->merge($this->links->linkedIndividuals($media, 'OBJE'));
-        $objects = $objects->merge($this->links->linkedFamilies($media, 'OBJE'));
-
-        return $objects;
-    }
-
     private function getMediaFacts(Media $media): Collection
     {
-        return $this->getMediaObjects($media)
-            ->flatMap(function(GedcomRecord $record) use ($media) {
-                return $record
-                    ->facts()
-                    ->filter(function(Fact $fact) use ($media) {
-                        return collect(FactWrapper::getMedia($fact))->filter(function(Media $m) use ($media) {
-                            return $media->xref() === $m->xref();
-                        })->isNotEmpty();
-                    });
-            })
-            ->unique(function(Fact $fact) {
-                return $fact->attribute('DATE');
-            });
+        $records = array_merge(
+            $this->links->linkedIndividuals($media, 'OBJE')->array(),
+            $this->links->linkedFamilies($media, 'OBJE')->array()
+        );
+
+        $facts = new Collection();
+
+        foreach ($records as $record) {
+            $facts = $facts->merge($record->facts()->filter(static function (Fact $fact) use ($media): bool {
+                foreach (FactWrapper::getMedia($fact) as $m) {
+                    if ($m->xref() === $media->xref()) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })->values());
+        }
+
+        return $facts->unique(static fn (Fact $fact): string => $fact->attribute('DATE'));
     }
 
     private function getMediaMeta(Media $media): array
     {
         return $this->getMediaFacts($media)
-            ->map(function(Fact $fact) {
-                return array_filter([
-                    $fact->attribute('PLAC'),
-                    $fact->attribute('DATE'),
-                ]);
-            })
-            ->toArray();
+            ->map(static fn (Fact $fact): array => array_filter([
+                $fact->attribute('PLAC'),
+                $fact->attribute('DATE'),
+            ]))
+            ->values()
+            ->array();
     }
 
     private function getMediaMap(Media $media, string $fact): array

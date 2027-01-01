@@ -2,21 +2,22 @@
 
 namespace UksusoFF\WebtreesModules\Faces\Helpers;
 
-use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Database\Query\JoinClause;
-use Illuminate\Support\Collection;
+use Fisharebest\Database\Query\QueryBuilder;
+use Fisharebest\Webtrees\DB;
+use stdClass;
 
 class DatabaseHelper
 {
-    public function getIndividualsDataByTreeAndPids(string $tree, array $pids): Collection
+    /**
+     * @return array<stdClass>
+     */
+    public function getIndividualsDataByTreeAndPids(string $tree, array $pids): array
     {
-        return DB::table('individuals')
-            ->where('i_file', '=', $tree)
+        return DB::query()
+            ->select('i_id AS xref', 'i_gedcom AS gedcom')
+            ->from('individuals')
+            ->whereEqual('i_file', $tree)
             ->whereIn('i_id', $pids)
-            ->select([
-                'i_id AS xref',
-                'i_gedcom AS gedcom',
-            ])
             ->get();
     }
 
@@ -25,11 +26,10 @@ class DatabaseHelper
         string $media,
         int $order
     ): ?string {
-        return DB::table('media_faces')
-            ->where('f_m_id', '=', $media)
-            ->where('f_m_order', '=', $order)
-            ->where('f_m_tree', '=', $tree)
+        $value = $this->mediaMapQuery($tree, $media, $order)
             ->value('f_coordinates');
+
+        return $value === null ? null : (string) $value;
     }
 
     public function setMediaMap(
@@ -39,26 +39,34 @@ class DatabaseHelper
         ?string $filename = null,
         ?string $map = null
     ): ?int {
+        $query = $this->mediaMapQuery($tree, $media, $order);
+
         if ($map === null) {
-            return DB::table('media_faces')
-                ->where('f_m_id', '=', $media)
-                ->where('f_m_order', '=', $order)
-                ->where('f_m_tree', '=', $tree)
-                ->delete();
+            return $query->delete();
         }
 
-        DB::table('media_faces')->updateOrInsert([
-            'f_m_id' => $media,
-            'f_m_order' => $order,
-            'f_m_tree' => $tree,
-        ], [
-            'f_coordinates' => $map,
-            'f_m_filename' => $filename,
-        ]);
+        // No unique key on (f_m_id, f_m_order, f_m_tree), so no insertOrUpdate().
+        if ($query->select('f_id')->exists()) {
+            $query->update([
+                'f_coordinates' => $map,
+                'f_m_filename' => $filename,
+            ]);
+        } else {
+            DB::query()->from('media_faces')->insert([
+                'f_m_id' => $media,
+                'f_m_order' => $order,
+                'f_m_tree' => $tree,
+                'f_coordinates' => $map,
+                'f_m_filename' => $filename,
+            ]);
+        }
 
         return null;
     }
 
+    /**
+     * @return array{0: array<stdClass>, 1: int}
+     */
     public function getMediaList(
         ?int $tree,
         ?string $media,
@@ -67,40 +75,30 @@ class DatabaseHelper
         int $start,
         int $length
     ): array {
-        $query = DB::table('media_faces');
+        $query = DB::query()->from('media_faces');
 
         if ($tree !== null) {
-            $query->where('f_m_tree', '=', $tree);
+            $query = $query->whereEqual('f_m_tree', $tree);
         }
 
         if ($media !== null) {
-            $query->where('f_m_id', '=', $media);
+            $query = $query->whereEqual('f_m_id', $media);
         }
 
         if ($person !== null) {
-            $query->where('f_coordinates', 'LIKE', "%\"pid\":\"{$person}\"%");
+            $query = $query->whereLike('f_coordinates', '%"pid":"' . addcslashes($person, '\\%_') . '"%');
         }
 
         if ($search !== null) {
-            $query->where('f_coordinates', 'LIKE', "%{$search}%");
+            $query = $query->whereLike('f_coordinates', '%' . addcslashes($search, '\\%_') . '%');
         }
 
         return [
-            $query
-                ->leftJoin('media', function(JoinClause $join) {
-                    $join
-                        ->on('f_m_id', '=', 'm_id')
-                        ->on('f_m_tree', '=', 'm_file');
-                })
+            $this->joinMedia($query)
+                ->select('f_coordinates', 'f_m_id', 'f_m_filename', 'f_m_order', 'm_file')
                 ->skip($start)
                 ->take($length)
-                ->get([
-                    'f_coordinates',
-                    'f_m_id',
-                    'f_m_filename',
-                    'f_m_order',
-                    'm_file',
-                ]),
+                ->get(),
             $query->count(),
         ];
     }
@@ -109,41 +107,63 @@ class DatabaseHelper
     {
         $count = 0;
 
-        DB::table('media_faces')
-            ->leftJoin('media', function(JoinClause $join) {
-                $join
-                    ->on('f_m_id', '=', 'm_id')
-                    ->on('f_m_tree', '=', 'm_file');
-            })
-            ->whereNull('media.m_id')
-            ->chunkById(20, function($chunks) use (&$count) {
-                foreach ($chunks as $chunk) {
-                    if (($file = DB::table('media_file')
-                            ->where('multimedia_file_refn', $chunk->f_m_filename)
-                            ->first()) !== null) {
-                        DB::table('media_faces')
-                            ->where('f_id', $chunk->f_id)
-                            ->update([
-                                'media_faces.f_m_id' => $file->m_id,
-                            ]);
+        foreach ($this->missedNotesQuery()->select('f_id', 'f_m_filename')->get() as $row) {
+            $file = DB::query()
+                ->from('media_file')
+                ->select('m_id')
+                ->whereEqual('multimedia_file_refn', (string) $row->f_m_filename)
+                ->first();
 
-                        $count++;
-                    }
-                }
-            }, 'f_id');
+            if ($file !== null) {
+                DB::query()
+                    ->from('media_faces')
+                    ->whereEqual('f_id', (int) $row->f_id)
+                    ->update(['f_m_id' => $file->m_id]);
+
+                $count++;
+            }
+        }
 
         return $count;
     }
 
     public function missedNotesDestroy(): int
     {
-        return DB::table('media_faces')
-            ->leftJoin('media', function(JoinClause $join) {
-                $join
-                    ->on('f_m_id', '=', 'm_id')
-                    ->on('f_m_tree', '=', 'm_file');
-            })
-            ->whereNull('media.m_id')
+        $ids = array_map(
+            static fn (stdClass $row): int => (int) $row->f_id,
+            $this->missedNotesQuery()->select('f_id')->get()
+        );
+
+        if ($ids === []) {
+            return 0;
+        }
+
+        return DB::query()
+            ->from('media_faces')
+            ->whereIn('f_id', $ids)
             ->delete();
+    }
+
+    private function mediaMapQuery(int $tree, string $media, int $order): QueryBuilder
+    {
+        return DB::query()
+            ->from('media_faces')
+            ->whereEqual('f_m_id', $media)
+            ->whereEqual('f_m_order', $order)
+            ->whereEqual('f_m_tree', $tree);
+    }
+
+    private function missedNotesQuery(): QueryBuilder
+    {
+        return $this->joinMedia(DB::query()->from('media_faces'))
+            ->whereNull('m_id');
+    }
+
+    private function joinMedia(QueryBuilder $query): QueryBuilder
+    {
+        return $query->leftJoin('media', [
+            'f_m_id' => 'm_id',
+            'f_m_tree' => 'm_file',
+        ]);
     }
 }

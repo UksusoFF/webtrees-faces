@@ -2,7 +2,7 @@
 
 // Note: Commented keys already exist in webtrees translations.
 
-use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\I18N\Translation;
 
 return [
     'Faces' => 'Faces',
@@ -39,9 +39,9 @@ return [
     // 'Status' => 'Status',
     'Actions' => '操作',
     // Config: Messages
-    '%s record' . I18N::PLURAL . '%s條records' => '%s條記錄' . I18N::PLURAL . '%s條記錄',
-    'has been deleted' . I18N::PLURAL . 'have been deleted' => '已經被刪除' . I18N::PLURAL . '已經被刪除',
-    'has been repaired' . I18N::PLURAL . 'have been repaired' => '已經修復' . I18N::PLURAL . '已經修復',
+    '%s record' . Translation::PLURAL_SEPARATOR . '%s條records' => '%s條記錄' . Translation::PLURAL_SEPARATOR . '%s條記錄',
+    'has been deleted' . Translation::PLURAL_SEPARATOR . 'have been deleted' => '已經被刪除' . Translation::PLURAL_SEPARATOR . '已經被刪除',
+    'has been repaired' . Translation::PLURAL_SEPARATOR . 'have been repaired' => '已經修復' . Translation::PLURAL_SEPARATOR . '已經修復',
     // 'Enabled' => 'Enabled',
     'Disabled' => '禁用',
     'Highlight all' => 'Highlight all',

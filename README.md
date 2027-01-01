@@ -12,7 +12,7 @@ All data is stored in the database and can't be exported as part of GEDCOM files
 ## System requirements
 Same as [webtrees#system-requirements](https://github.com/fisharebest/webtrees#system-requirements).
 
-Works with 2.1.x and 2.2.x version and bundled themes.
+Works with 2.3.x version and bundled themes.
 
 ## Installation
 1. Make a backup of the database
@@ -21,10 +21,15 @@ Works with 2.1.x and 2.2.x version and bundled themes.
 1. Unzip the package into your `webtrees/modules_v4` directory
 1. Rename the folder to `faces`
 
+Coming from webtrees 2.2? Update Faces to version 2.7.3 on webtrees 2.2 first and open any page once.
+That brings the database table up to date. Then update webtrees and Faces.
+
 ### Old version
 For webtrees 1.7.x, you can use [version 2.2.1](https://github.com/UksusoFF/webtrees-faces/releases/tag/v2.2.1).
 
 For webtrees 2.0.x, you can use [version 2.6.8](https://github.com/UksusoFF/webtrees-faces/releases/tag/v2.6.8).
+
+For webtrees 2.1.x and 2.2.x, you can use [version 2.7.3](https://github.com/UksusoFF/webtrees-faces/releases/tag/v2.7.3).
 
 ## Usage
 

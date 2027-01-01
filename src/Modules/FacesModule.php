@@ -2,8 +2,6 @@
 
 namespace UksusoFF\WebtreesModules\Faces\Modules;
 
-use Aura\Router\RouterContainer;
-use Fig\Http\Message\RequestMethodInterface;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Module\AbstractModule;
@@ -16,7 +14,6 @@ use Fisharebest\Webtrees\Module\ModuleGlobalTrait;
 use Fisharebest\Webtrees\Module\ModuleTabInterface;
 use Fisharebest\Webtrees\Module\ModuleTabTrait;
 use Fisharebest\Webtrees\Registry;
-use Fisharebest\Webtrees\Services\MigrationService;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\View;
 use Psr\Http\Message\ResponseInterface;
@@ -28,6 +25,7 @@ use UksusoFF\WebtreesModules\Faces\Helpers\DatabaseHelper;
 use UksusoFF\WebtreesModules\Faces\Helpers\MediaHelper;
 use UksusoFF\WebtreesModules\Faces\Http\Controllers\AdminController;
 use UksusoFF\WebtreesModules\Faces\Http\Controllers\DataController;
+use UksusoFF\WebtreesModules\Faces\Schema\FacesTable;
 
 class FacesModule extends AbstractModule implements ModuleCustomInterface, ModuleGlobalInterface, ModuleConfigInterface, ModuleTabInterface, MiddlewareInterface
 {
@@ -68,34 +66,21 @@ class FacesModule extends AbstractModule implements ModuleCustomInterface, Modul
     {
         View::registerNamespace($this->name(), $this->resourcesFolder() . 'views/');
 
-        $router = AppHelper::get(RouterContainer::class);
-        assert($router instanceof RouterContainer);
+        // webtrees 2.3 takes controllers from the container; the route name is the class.
+        Registry::container()->set(AdminController::class, new AdminController($this));
+        Registry::container()->set(DataController::class, new DataController($this));
 
-        $map = $router->getMap();
-
-        $map
-            ->get(
-                AdminController::ROUTE_PREFIX,
-                '/admin/' . AdminController::ROUTE_PREFIX . '/{action}',
-                new AdminController($this)
-            )
-            ->allows(RequestMethodInterface::METHOD_POST);
-
-        $map
-            ->get(
-                DataController::ROUTE_PREFIX,
-                '/tree/{tree}/' . DataController::ROUTE_PREFIX . '/{action}',
-                new DataController($this)
-            )
-            ->allows(RequestMethodInterface::METHOD_POST);
+        $routes = Registry::routeFactory()->routeMap();
+        $routes->add('/admin/' . AdminController::ROUTE_PREFIX . '/{action}', AdminController::class);
+        $routes->add('/tree/{tree}/' . DataController::ROUTE_PREFIX . '/{action}', DataController::class);
     }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $migrations = AppHelper::get(MigrationService::class);
-        assert($migrations instanceof MigrationService);
-
-        $migrations->updateSchema('\UksusoFF\WebtreesModules\Faces\Migrations', self::SETTING_SCHEMA_NAME, self::SCHEMA_VERSION);
+        if ((int) $this->getPreference(self::SETTING_SCHEMA_NAME, '0') < self::SCHEMA_VERSION) {
+            FacesTable::create();
+            $this->setPreference(self::SETTING_SCHEMA_NAME, (string) self::SCHEMA_VERSION);
+        }
 
         return $handler->handle($request);
     }
@@ -166,11 +151,11 @@ class FacesModule extends AbstractModule implements ModuleCustomInterface, Modul
                     'note' => $this->settingEnabled(self::SETTING_NOTE_NAME),
                 ],
                 'routes' => [
-                    'data' => e(route(DataController::ROUTE_PREFIX, [
+                    'data' => e(route(DataController::class, [
                         'tree' => $tree->name(),
                         'action' => 'FACES_ACTION',
                     ])),
-                    'admin' => e(route(AdminController::ROUTE_PREFIX, [
+                    'admin' => e(route(AdminController::class, [
                         'action' => 'FACES_ACTION',
                     ])),
                 ],
@@ -198,7 +183,7 @@ class FacesModule extends AbstractModule implements ModuleCustomInterface, Modul
 
     public function getConfigLink(): string
     {
-        return route(AdminController::ROUTE_PREFIX, [
+        return route(AdminController::class, [
             'action' => 'config',
         ]);
     }
@@ -219,9 +204,10 @@ class FacesModule extends AbstractModule implements ModuleCustomInterface, Modul
         );
 
         return view("{$this->name()}::tab", [
-            'list' => $rows->map(function($row) use ($individual) {
-                return Registry::mediaFactory()->make($row->f_m_id, $individual->tree());
-            }),
+            'list' => array_map(
+                static fn ($row) => Registry::mediaFactory()->make($row->f_m_id, $individual->tree()),
+                $rows
+            ),
         ]);
     }
 
